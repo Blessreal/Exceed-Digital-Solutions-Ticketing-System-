@@ -1,0 +1,32 @@
+project_id = "exceed-ticketing-system"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "storage"]
+max_rows = 1000
+
+[db]
+port = 54322
+major_version = 17
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[studio]
+enabled = true
+port = 54323
+
+[auth]
+enabled = true
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["http://localhost:5173/reset-password"]
+enable_signup = false
+
+[storage]
+enabled = true
+file_size_limit = "10MiB"
+
+[functions.provision-user]
+verify_jwt = false
