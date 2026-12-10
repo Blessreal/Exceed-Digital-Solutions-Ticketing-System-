@@ -28,6 +28,7 @@ try {
   }
   await db.exec(await readFile('supabase/seed.sql', 'utf8'))
   const all = async (sql, params) => (await db.query(sql, params)).rows
+  assert.equal((await all("select has_table_privilege('service_role','profiles','select') and has_table_privilege('service_role','activity_logs','insert') as allowed"))[0].allowed, true)
   const count = async table => Number((await all('select count(*) as n from ' + table))[0].n)
   const profiles = await all('select id,email from public.profiles')
   const ids = Object.fromEntries(profiles.map(user => [user.email.split('@')[0], user.id]))

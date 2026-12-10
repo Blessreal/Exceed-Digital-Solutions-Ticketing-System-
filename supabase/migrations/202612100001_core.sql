@@ -123,6 +123,8 @@ begin
     execute format('grant select on public.%I to authenticated',table_name);
   end loop;
 end $$;
+grant select on public.profiles to service_role;
+grant insert on public.activity_logs to service_role;
 create policy roles_read on public.roles for select to authenticated using ((select public.current_role()) is not null);
 create policy departments_read on public.departments for select to authenticated using ((select public.current_role()) is not null);
 create policy categories_read on public.ticket_categories for select to authenticated using ((select public.current_role()) is not null);
