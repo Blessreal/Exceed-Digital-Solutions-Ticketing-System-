@@ -45,6 +45,10 @@ begin
       if i%6>=2 then
         perform set_config('request.jwt.claim.sub',(case when i%3=0 or i%2=0 then staff_one else staff_two end)::text,true);
         perform public.change_ticket_status(ticket,'In Progress','Investigation started');
+        if i=2 then
+          perform public.add_ticket_comment(ticket,'We received the device model and are checking available replacements.',false);
+          perform public.add_ticket_comment(ticket,'Confirm spare inventory with the warehouse before promising a replacement date.',true);
+        end if;
         if i%6=3 then perform public.change_ticket_status(ticket,'On Hold','Waiting for confirmation'); end if;
         if i%6>=4 then
           perform public.change_ticket_status(ticket,'Resolved','Requester can resume work','Service restored and tested','Verified the issue, applied the fix, and confirmed normal operation');
@@ -61,6 +65,7 @@ begin
       when 'Open' then interval '0 hour' when 'Assigned' then interval '1 hour' when 'In Progress' then interval '2 hours'
       when 'On Hold' then interval '3 hours' when 'Resolved' then interval '5 hours' else interval '6 hours' end) where ticket_id=ticket;
     update public.ticket_resolutions set created_at=now()-fixture_age+interval '5 hours' where ticket_id=ticket;
+    update public.ticket_comments set created_at=now()-fixture_age+interval '3 hours' where ticket_id=ticket;
     update public.notifications set created_at=now()-fixture_age where ticket_id=ticket;
     update public.activity_logs set created_at=now()-fixture_age where ticket_id=ticket;
     update public.tickets set created_at=now()-fixture_age,response_due_at=response_due_at-fixture_age,

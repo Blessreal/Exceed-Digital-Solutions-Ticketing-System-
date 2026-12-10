@@ -62,7 +62,7 @@ declare actor public.profiles; staff public.profiles; ticket public.tickets; nex
 begin
   actor:=public.require_actor(array['admin']);
   select * into strict ticket from public.tickets where id=p_ticket for update;
-  select * into staff from public.profiles where id=p_staff and active and role='support';
+  select * into staff from public.profiles where id=p_staff and active and role='support' for update;
   if not found then raise exception 'Select an active support staff member'; end if;
   if ticket.status in ('Resolved','Closed') or ticket.assignee_id=p_staff then raise exception 'This assignment is unavailable'; end if;
   next_status:=case when ticket.status='Open' then 'Assigned'::public.ticket_status else ticket.status end;
@@ -86,7 +86,9 @@ declare actor public.profiles; ticket public.tickets; config public.system_setti
 begin
   actor:=public.require_actor(array['admin','support']);
   select * into ticket from public.tickets where id=p_ticket and public.can_read_ticket(id) for update;
-  if not found then raise exception 'Ticket unavailable' using errcode='42501'; end if;
+  if not found or (actor.role='support' and ticket.assignee_id is distinct from actor.id) then
+    raise exception 'Ticket unavailable' using errcode='42501';
+  end if;
   select * into strict config from public.system_settings where id;
   permitted:=case
     when p_status='Open' then actor.role='admin' and config.allow_reopen and ticket.status in ('Resolved','Closed')
@@ -167,6 +169,7 @@ begin
   if p_active and p_role in ('employee','head') and not exists(select 1 from public.departments where id=p_department and active) then
     raise exception 'Select an active department';
   end if;
+  perform 1 from public.profiles where id=p_id for update;
   if exists(select 1 from public.tickets where assignee_id=p_id and status not in ('Resolved','Closed'))
     and (not p_active or p_role<>'support') then raise exception 'Reassign active tickets first'; end if;
   update public.profiles set full_name=trim(p_name),role=p_role,department_id=p_department,active=p_active where id=p_id;

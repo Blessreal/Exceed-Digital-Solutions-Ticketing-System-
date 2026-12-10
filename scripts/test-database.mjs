@@ -36,6 +36,12 @@ try {
     await all("select set_config('request.jwt.claim.sub',$1,false)", [ids[handle]])
   }
   const category = (await all('select id from public.ticket_categories limit 1'))[0].id
+  await db.exec('begin; select enqueue_sla_alerts()')
+  const alertCount = (await all('select count(*) as n from notifications where sla_key is not null'))[0].n
+  assert.ok(Number(alertCount) > 0)
+  await db.exec('select enqueue_sla_alerts()')
+  assert.equal((await all('select count(*) as n from notifications where sla_key is not null'))[0].n, alertCount)
+  await db.exec('commit')
   await as('admin')
   assert.equal(await count('tickets'), 24)
   assert.equal(await count('ticket_resolutions'), 8)
@@ -49,6 +55,9 @@ try {
   assert.equal(await count('tickets'), 16)
   const file = ids.employee + '/fixture.txt'
   await all("insert into storage.objects values ('ticket-attachments',$1)", [file])
+  const staged = ids.employee + '/staged.txt'
+  await all("insert into storage.objects values ('ticket-attachments',$1)", [staged])
+  assert.equal((await all("delete from storage.objects where name=$1 returning name",[staged])).length,1)
   await assert.rejects(all("insert into storage.objects values ('ticket-attachments',$1)", [ids.employee2+'/fixture.txt']))
   const ticket = (await all("select submit_ticket('Workflow test','Example',$1,'High',$2,'fixture.txt') as id",[category,file]))[0].id
   const notifications = await all('select recipient_id from notifications')
@@ -56,6 +65,7 @@ try {
   await assert.rejects(all("select add_ticket_comment($1,'private',true)",[ticket]))
   await assert.rejects(all("select change_ticket_status($1,'Closed')",[ticket]))
   assert.equal(await count('storage.objects'),1)
+  assert.equal((await all("delete from storage.objects where name=$1 returning name",[file])).length,0)
   await as('employee2')
   assert.equal(await count('tickets'),8)
   assert.equal(await count('storage.objects'),0)

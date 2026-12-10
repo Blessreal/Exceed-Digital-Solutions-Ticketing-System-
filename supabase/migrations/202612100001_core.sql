@@ -151,11 +151,16 @@ create policy upload_own_attachment on storage.objects for insert to authenticat
   and array_length(storage.foldername(name),1)=1
 );
 create policy read_ticket_attachment on storage.objects for select to authenticated using (
-  bucket_id='ticket-attachments' and public.can_read_attachment(name)
+  bucket_id='ticket-attachments' and (
+    public.can_read_attachment(name) or (
+      (storage.foldername(name))[1]=(select auth.uid())::text and (select public.current_role())='employee'
+    )
+  )
 );
 create policy remove_unlinked_upload on storage.objects for delete to authenticated using (
   bucket_id='ticket-attachments' and (storage.foldername(name))[1]=(select auth.uid())::text
   and (select public.current_role())='employee' and not public.can_read_attachment(name)
 );
-revoke execute on all functions in schema public from public, anon, authenticated;
+revoke execute on function public.provision_profile(),public.touch_updated(),
+  public.current_role(),public.can_read_ticket(uuid),public.can_read_attachment(text) from public,anon,authenticated;
 grant execute on function public.current_role(),public.can_read_ticket(uuid),public.can_read_attachment(text) to authenticated;
