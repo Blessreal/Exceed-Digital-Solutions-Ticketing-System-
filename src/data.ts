@@ -2,7 +2,20 @@ import { createClient } from '@supabase/supabase-js'
 
 const url = import.meta.env.VITE_SUPABASE_URL?.trim()
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
-export const supabase = url && key && /^https?:\/\//.test(url) ? createClient(url, key) : null
+export const sessionPreference = 'exceed.remember-session'
+export const supabase = url && key && /^https?:\/\//.test(url) ? createClient(url, key, {
+  auth: { storage: {
+    getItem: key => sessionStorage.getItem(key) ?? localStorage.getItem(key),
+    setItem: (key, value) => {
+      const remember = sessionStorage.getItem(sessionPreference) !== 'no'
+      const primary = remember ? localStorage : sessionStorage
+      const secondary = remember ? sessionStorage : localStorage
+      primary.setItem(key,value)
+      secondary.removeItem(key)
+    },
+    removeItem: key => { sessionStorage.removeItem(key); localStorage.removeItem(key) },
+  } },
+}) : null
 
 export const roles = { admin: 'Administrator', support: 'Support Staff', head: 'Department Head', employee: 'Employee / Requester' }
 export type Role = keyof typeof roles
@@ -11,7 +24,7 @@ export const priorities = ['Low', 'Medium', 'High', 'Critical'] as const
 export type Status = typeof statuses[number]
 export type Priority = typeof priorities[number]
 export type Department = { id: string; name: string; active: boolean }
-export type Profile = { id: string; full_name: string; email: string; role: Role; department_id: string | null; active: boolean }
+export type Profile = { id: string; full_name: string; email: string; role: Role; department_id: string | null; active: boolean; created_at?: string }
 export type Ticket = {
   id: string; number: string; subject: string; description: string; requester_id: string; requester_name: string
   requester_email: string; department_id: string; department_name: string; category_id: string; category_name: string

@@ -2,7 +2,13 @@
 
 **One Platform. Every Concern. Faster Resolution.**
 
+The separate vanilla JavaScript Support Desk demo is available at `/support/index.html`. Its three role dashboards run entirely in the browser. See the [PHP and MySQL integration notes](integration/README.md).
+
 Exceed is a React and TypeScript help desk using Vite, Tailwind CSS, Supabase Auth, PostgreSQL, and private Supabase Storage. It includes four role dashboards, submission and assignment, status history, conversations, resolutions, notifications, reports, user invitations, department administration, and audit logs.
+
+## Local sign-in preview
+
+Run `npm ci` and `npm run dev`, then open the localhost URL printed by Vite. With no Supabase configuration, the local browser preview accepts the previously supplied demo administrator credentials. Use the workspace selector to preview Administrator, Support Staff, Department Head, and Employee dashboards against sample records. Sample tickets, reports, and search are read-only. Live ticket mutations, account management, and notifications use the connected setup below.
 
 ## Run with local Supabase
 

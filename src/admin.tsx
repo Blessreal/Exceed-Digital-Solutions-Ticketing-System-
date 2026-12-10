@@ -1,11 +1,14 @@
 import { useState, type FormEvent } from 'react'
-import { Plus, UserPlus } from 'lucide-react'
-import { ActivityRows } from './dashboard'
-import { client, records, roles, rpc, single, type Activity, type Department, type Profile, type Role, type Settings } from './data'
+import { Plus, ShieldCheck, UserCheck, UserMinus, UserPlus, UsersRound } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
+import { ActivityRows, Avatar, Breakdown, grouped, StatCards } from './dashboard'
+import { client, dateLabel, records, roles, rpc, single, type Activity, type Department, type Profile, type Role, type Settings } from './data'
 import { ActionFeedback, Badge, Empty, Field, Panel, QueryState, Title, useAction, useQuery } from './ui'
+import { Modal } from './workspace'
 
 export function Users({ profile }: { profile: Profile }) {
-  const [search, setSearch] = useState('')
+  const [params,setParams] = useSearchParams()
+  const search=params.get('search')??''
   const [role, setRole] = useState('')
   const [status, setStatus] = useState('')
   const [departmentFilter, setDepartmentFilter] = useState('')
@@ -22,16 +25,23 @@ export function Users({ profile }: { profile: Profile }) {
       const visible = users.filter(user => (!role || user.role === role) && (!status || user.active === (status === 'active')) &&
         (!departmentFilter || user.department_id === departmentFilter) && [user.email,user.full_name].some(value => value.toLowerCase().includes(search.trim().toLowerCase())))
       return <div className="space-y-5">
-        {invite && <Panel title="Invite user"><UserForm departments={departments} onSaved={id => { query.reload(); setInvite(false); setSelected(id) }} onCancel={() => setInvite(false)}/></Panel>}
-        {!invite && editing && <Panel title={'Edit ' + editing.full_name}><UserForm key={editing.id} user={editing} departments={departments} onSaved={() => { query.reload(); setSelected(undefined) }} onCancel={() => setSelected(undefined)}/></Panel>}
+        <StatCards items={[
+          {label:'Total Users',value:users.length,note:'Directory accounts',icon:UsersRound},
+          {label:'Active Users',value:users.filter(user=>user.active).length,note:'Can access the workspace',icon:UserCheck,tone:'green'},
+          {label:'Inactive Users',value:users.filter(user=>!user.active).length,note:'Invited or deactivated',icon:UserMinus,tone:'amber'},
+          {label:'Administrators',value:users.filter(user=>user.role==='admin').length,note:'Accounts with admin role',icon:ShieldCheck,tone:'violet'},
+        ]}/>
+        {invite && <Modal title="Invite user" close={()=>setInvite(false)}><UserForm departments={departments} onSaved={id => { query.reload(); setInvite(false); setSelected(id) }} onCancel={() => setInvite(false)}/></Modal>}
+        {!invite && editing && <Modal title={'Edit ' + editing.full_name} close={()=>setSelected(undefined)}><UserForm key={editing.id} user={editing} departments={departments} onSaved={() => { query.reload(); setSelected(undefined) }} onCancel={() => setSelected(undefined)}/></Modal>}
+        <Panel title="Role distribution"><Breakdown data={grouped(users,user=>roles[user.role])}/></Panel>
         <Panel title="User directory"><div className="filters">
-          <Field label="Search users"><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Name or email"/></Field>
+          <Field label="Search users"><input value={search} onChange={event => setParams(event.target.value?{search:event.target.value}:{},{replace:true})} placeholder="Name or email"/></Field>
           <Field label="Role"><select value={role} onChange={event => setRole(event.target.value)}><option value="">All roles</option><RoleOptions/></select></Field>
           <Field label="Status"><select value={status} onChange={event => setStatus(event.target.value)}><option value="">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select></Field>
           <Field label="Department"><select value={departmentFilter} onChange={event => setDepartmentFilter(event.target.value)}><option value="">All departments</option>{departments.map(dept => <option key={dept.id} value={dept.id}>{dept.name}</option>)}</select></Field>
         </div>
-        {visible.length ? <div className="table-scroll"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Department</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-          {visible.map(user => <tr key={user.id}><td>{user.full_name}</td><td>{user.email}</td><td>{roles[user.role]}</td><td>{departments.find(item => item.id === user.department_id)?.name ?? '—'}</td><td><Badge value={user.active ? 'Active' : 'Inactive'}/></td><td>{user.id === profile.id ? 'Your account' : <button className="text-link" onClick={() => { setSelected(user.id); setInvite(false); window.scrollTo(0,0) }}>Edit</button>}</td></tr>)}
+        {visible.length ? <div className="table-scroll"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Department</th><th>Status</th><th>Created</th><th>Actions</th></tr></thead><tbody>
+          {visible.map(user => <tr key={user.id}><td><span className="flex items-center gap-2"><Avatar name={user.full_name}/>{user.full_name}</span></td><td>{user.email}</td><td>{roles[user.role]}</td><td>{departments.find(item => item.id === user.department_id)?.name ?? '—'}</td><td><Badge value={user.active ? 'Active' : 'Inactive'}/></td><td>{user.created_at?dateLabel(user.created_at):'—'}</td><td>{user.id === profile.id ? 'Your account' : <button className="text-link" onClick={() => { setSelected(user.id); setInvite(false) }}>Edit</button>}</td></tr>)}
         </tbody></table></div> : <Empty text="No matching users."/>}</Panel>
       </div>
     }}</QueryState>
@@ -50,6 +60,8 @@ function UserForm({ user, departments, onSaved, onCancel }: { user?: Profile; de
     const role = String(form.get('role')) as Role
     const department = form.get('department') || null
     const active = form.has('active')
+    if (user && (user.active!==active || user.role!==role || user.department_id!==department) &&
+      !window.confirm('Apply these access changes for '+user.full_name+'?')) return
     void action.run(async () => {
       if (active && (role === 'head' || role === 'employee') && !departments.some(item => item.id === department && item.active)) {
         throw new Error('Select an active department for this role.')

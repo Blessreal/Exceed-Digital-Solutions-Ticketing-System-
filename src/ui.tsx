@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { AlertCircle, Inbox, LoaderCircle, Ticket as TicketIcon } from 'lucide-react'
+import { AlertCircle, CheckCircle2, Inbox, Ticket as TicketIcon } from 'lucide-react'
 import { errorText } from './data'
 
 export function useQuery<T>(load: () => Promise<T>, dependencies: readonly unknown[] = []) {
@@ -21,7 +21,7 @@ export function useQuery<T>(load: () => Promise<T>, dependencies: readonly unkno
 export function Brand({ light = false }: { light?: boolean }) {
   return <div className={'brand ' + (light ? 'text-white' : 'text-blue-950')}>
     <span className="brand-mark"><TicketIcon size={23} aria-hidden="true"/></span>
-    <span>EXCEED<small>TICKETING SYSTEM</small></span>
+    <span>EXCEED<small>SERVICE OPERATIONS</small></span>
   </div>
 }
 
@@ -50,7 +50,22 @@ export function ErrorBox({ message }: { message: string }) {
 }
 
 export function Loading() {
-  return <div className="empty" role="status"><LoaderCircle className="animate-spin" size={24}/>Loading…</div>
+  return <div className="skeleton" role="status" aria-label="Loading"><span/><span/><span/></div>
+}
+
+export function ToastViewport() {
+  const [message,setMessage] = useState('')
+  useEffect(()=>{
+    let timer:number|undefined
+    const receive=(event:Event)=>{
+      window.clearTimeout(timer)
+      setMessage((event as CustomEvent<string>).detail)
+      timer=window.setTimeout(()=>setMessage(''),3500)
+    }
+    window.addEventListener('exceed:toast',receive)
+    return ()=>{window.clearTimeout(timer);window.removeEventListener('exceed:toast',receive)}
+  },[])
+  return message?<div className="feedback success toast-viewport" role="status"><CheckCircle2 size={16}/>{message}</div>:null
 }
 
 export function QueryState<T>({ query, children }: { query: { data: T | undefined; error: string; reload: () => void }; children: (data: T) => ReactNode }) {
@@ -69,6 +84,7 @@ export function useAction() {
     try {
       await action()
       setMessage(success)
+      if (success) window.dispatchEvent(new CustomEvent('exceed:toast',{detail:success}))
     } catch (reason) {
       setError(errorText(reason))
     } finally {

@@ -1,8 +1,10 @@
 import { useState } from 'react'
-import { Download, Printer } from 'lucide-react'
+import { CheckCircle2, Clock3, Download, Layers3, Printer, Ticket as TicketIcon } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { grouped, monthKey } from './dashboard'
-import { dateLabel, overdue, records, responseOverdue, type Activity, type Ticket } from './data'
+import { Breakdown, grouped, monthKey, StatCards } from './dashboard'
+import { averageResolution, Distribution, VolumeChart } from './analytics'
+import { dateLabel, openTicket, overdue, records, responseOverdue, type Activity, type Profile, type Ticket } from './data'
+import { demoData } from './demo'
 import { Empty, Field, Panel, QueryState, Title, useQuery } from './ui'
 import { blankFilters, filterTickets, TicketFilters } from './tickets'
 
@@ -70,26 +72,36 @@ function exportCsv(type: Report, report: ReportData) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-export function Reports() {
+export function Reports({ demoProfile }: { demoProfile?: Profile }) {
   const [params, setParams] = useSearchParams()
   const requested = params.get('type') || 'summary'
   const type = Object.hasOwn(reports, requested) ? requested as Report : 'summary'
   const [filters, setFilters] = useState(blankFilters)
   const query = useQuery(async () => {
+    if (demoProfile) return demoData(demoProfile)
     const [tickets, activity] = await Promise.all([
       records<Ticket>('tickets', undefined, 'created_at'),
       type === 'activity' ? records<Activity>('activity_logs', undefined, 'created_at') : Promise.resolve([]),
     ])
     return { tickets, activity }
-  }, [type])
-  return <><Title title="Reports" description="Review, export, and print ticket data within your access scope."/>
+  }, [type,demoProfile])
+  return <><Title title="Reports & Insights" description="Review performance and export ticket data within your access scope."/>
     <QueryState query={query}>{({ tickets, activity }) => {
-      const report = buildReport(type, filterTickets(tickets, filters), activity)
+      const matching=filterTickets(tickets,filters)
+      const report = buildReport(type, matching, activity)
       return <>
         <div className="print-hidden"><Panel><div className="report-controls">
           <Field label="Report"><select value={type} onChange={event => setParams({ type: event.target.value })}>{Object.entries(reports).map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></Field>
           <div className="flex flex-wrap gap-2"><button className="button secondary" onClick={() => window.print()}><Printer size={17}/> Print</button><button className="button primary" onClick={() => exportCsv(type, report)}><Download size={17}/> Export CSV</button></div>
         </div><TicketFilters filters={filters} onChange={setFilters} tickets={tickets}/></Panel></div>
+        <div className="mt-5"><StatCards items={[
+          {label:'Total Tickets',value:matching.length,note:'Matching the selected filters',icon:TicketIcon},
+          {label:'Resolved',value:matching.filter(ticket=>ticket.resolved_at).length,note:'Completed requests',icon:CheckCircle2,tone:'green'},
+          {label:'Active',value:matching.filter(openTicket).length,note:'Waiting for resolution',icon:Layers3,tone:'violet'},
+          {label:'Average Resolution',value:averageResolution(matching),note:'From submission to resolution',icon:Clock3,tone:'amber'},
+        ]}/></div>
+        <div className="analytics-grid"><VolumeChart tickets={matching}/><Distribution tickets={matching}/></div>
+        <div className="dashboard-grid"><Panel title="Category breakdown"><Breakdown data={grouped(matching,ticket=>ticket.category_name)}/></Panel><Panel title="Priority distribution"><Breakdown data={grouped(matching,ticket=>ticket.priority)}/></Panel></div>
         <div className="mt-5"><Panel title={reports[type] + ' Report'} actions={<span className="text-sm text-slate-600">{report.rows.length} rows</span>}>
           {report.rows.length ? <div className="table-scroll"><table><thead><tr>{report.headers.map(header => <th key={header}>{header}</th>)}</tr></thead><tbody>
             {report.rows.map((row, i) => <tr key={i}>{row.values.map((value,j) => <td key={j}>{row.ticket && j === 0 ? <Link className="text-link" to={'/tickets/' + row.ticket}>{value}</Link> : value}</td>)}</tr>)}
