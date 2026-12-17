@@ -1,0 +1,23 @@
+:root {
+  --brand-dark-blue: #000443;
+  --brand-blue-stream: #94ccd7;
+  --brand-gentle-cold: #bcebed;
+  --brand-carbon: #333333;
+  --brand-white: #ffffff;
+  --brand-navy-trim: #253563;
+  --brand-slate-blue: #608899;
+
+  --brand-font: Gilroy, Inter, 'Segoe UI', system-ui, sans-serif;
+  --brand-secondary-font: 'Bebas Neue', var(--brand-font);
+  --brand-soft: color-mix(in srgb, var(--brand-gentle-cold) 22%, var(--brand-white));
+  --brand-line: color-mix(in srgb, var(--brand-slate-blue) 27%, var(--brand-white));
+  --brand-muted: color-mix(in srgb, var(--brand-slate-blue) 56%, var(--brand-carbon));
+
+  --brand-chart-open: var(--brand-blue-stream);
+  --brand-chart-assigned: var(--brand-slate-blue);
+  --brand-chart-progress: var(--brand-navy-trim);
+  --brand-chart-hold: #c68b3e;
+  --brand-chart-resolved: #338266;
+  --brand-chart-closed: #a9afb4;
+  --brand-chart-track: var(--brand-line);
+}

@@ -1,0 +1,120 @@
+.ticket-detail-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+
+.ticket-detail-main, .ticket-detail-side { min-width: 0; }
+.ticket-detail-heading, .ticket-detail-section, .ticket-detail-history {
+  padding: clamp(14px, 2vw, 24px);
+}
+
+.ticket-detail-context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 5px 14px;
+  color: var(--muted);
+  font-size: .75rem;
+}
+
+.ticket-detail-context strong { color: var(--heading); }
+.ticket-detail-heading h1 {
+  margin-block: 14px;
+  color: var(--heading);
+  font-size: clamp(1.55rem, 3vw, 2.25rem);
+  font-weight: 740;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.ticket-detail-metadata {
+  display: grid;
+  gap: 10px 24px;
+  padding-block: 12px 2px;
+  border-top: 1px solid var(--line);
+}
+
+.ticket-detail-properties {
+  display: grid;
+  grid-template-columns: minmax(5.25rem, .9fr) minmax(0, 1.6fr);
+  align-items: baseline;
+  gap: 9px 8px;
+  font-size: .81rem;
+}
+
+.ticket-detail-properties dt, .ticket-detail-requester small { color: var(--muted); }
+.ticket-detail-properties dd { min-width: 0; overflow-wrap: anywhere; }
+.ticket-detail-requester, .ticket-detail-priority > span { display: flex; gap: 6px; align-items: center; }
+.ticket-detail-requester small { display: block; }
+.ticket-detail-priority .inline-priority { min-width: 0; }
+.ticket-detail-priority .task-priority summary { min-height: 0; padding: 0; border: 0; font-size: inherit; }
+.ticket-detail-priority .task-priority-options { position: absolute; min-width: max-content; }
+.ticket-detail-priority .priority-flag { fill: none; }
+.ticket-detail-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.ticket-detail-tags li { padding: 2px 7px; border-radius: 999px; background: var(--surface-soft); border: 1px solid var(--line); }
+
+.ticket-detail-section, .ticket-detail-history { border-top: 1px solid var(--line); }
+.ticket-detail-section > h2 {
+  margin-block-end: 10px;
+  color: var(--heading);
+  font-size: .94rem;
+  font-weight: 680;
+}
+.ticket-detail-history { display: grid; gap: 12px; }
+
+.ticket-detail-side {
+  display: flex;
+  flex-direction: column;
+  block-size: min(42rem, max(24rem, 80dvh));
+}
+
+.ticket-detail-side > .panel-heading, .ticket-detail-side > .composer { flex: none; }
+.ticket-detail-side > .composer { max-block-size: 60%; overflow-y: auto; }
+.ticket-review-side { min-width: 0; display: grid; gap: 14px; }
+.ticket-detail-timeline {
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 12px 14px;
+}
+
+.ticket-timeline-day + .ticket-timeline-day { margin-block-start: 14px; }
+.ticket-timeline-day h3 {
+  margin-block-end: 8px;
+  border-bottom: 1px solid var(--line);
+  padding-block-end: 5px;
+  color: var(--muted);
+  font-size: .75rem;
+  font-weight: 650;
+}
+.ticket-timeline-day ol { display: grid; gap: 8px; }
+.ticket-timeline-message, .ticket-timeline-event { padding: 8px 9px; overflow-wrap: anywhere; font-size: .8rem; }
+.ticket-timeline-message { border: 1px solid var(--line); border-radius: 8px; }
+.ticket-timeline-entry-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; }
+.ticket-timeline-entry-heading svg { align-self: center; flex: none; color: var(--muted); }
+.ticket-timeline-entry-heading time { margin-inline-start: auto; color: var(--muted); white-space: nowrap; font-size: .71rem; }
+.ticket-timeline-message p, .ticket-timeline-event p { margin-block-start: 4px; white-space: pre-wrap; }
+.ticket-timeline-event p { color: var(--muted); }
+
+@media (min-width: 600px) {
+  .ticket-detail-metadata { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1100px) {
+  .ticket-detail-split { grid-template-columns: minmax(0, 1.55fr) minmax(19rem, 1fr); }
+}
+
+@media (min-width: 1100px) and (min-height: 640px) {
+  .ticket-detail-side { position: sticky; inset-block-start: 88px; block-size: calc(100dvh - 110px); }
+  .ticket-review-side { position: sticky; inset-block-start: 88px; max-block-size: calc(100dvh - 110px); overflow-y: auto; }
+}
+
+@media (max-width: 1099px) {
+  .ticket-detail-staff > .ticket-detail-main { display: contents; }
+  .ticket-detail-staff .ticket-detail-heading { grid-row: 1; }
+  .ticket-detail-staff > .ticket-review-side { grid-row: 2; }
+}

@@ -1,0 +1,4 @@
+.staff-kanban .kanban-card[draggable='true'] { cursor: grab; }
+.staff-kanban .kanban-card[draggable='true']:active { cursor: grabbing; }
+.staff-kanban .staff-kanban-meta { display: grid; gap: 3px; color: var(--muted); font-size: .74rem; min-width: 0; }
+.staff-kanban .kanban-column.drop-active { outline: 2px solid var(--brand-slate-blue); outline-offset: -2px; }
